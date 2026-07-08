@@ -1,0 +1,52 @@
+# Default-deny for the demo namespace: an empty ALLOW policy with no rules
+# denies every request that is not explicitly permitted by another policy.
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: default-deny
+  namespace: demo
+spec:
+  {}
+---
+# Allow the web frontend (and the ingress gateway) to call the api service.
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: api-allow
+  namespace: demo
+spec:
+  selector:
+    matchLabels:
+      app: api
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/demo/sa/web
+              - cluster.local/ns/istio-system/sa/istio-ingressgateway
+      to:
+        - operation:
+            methods: ["GET", "POST"]
+            paths: ["/*"]
+---
+# Allow external clients through the ingress gateway to reach the web frontend.
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: web-allow-ingress
+  namespace: demo
+spec:
+  selector:
+    matchLabels:
+      app: web
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            namespaces: ["istio-system"]
+            principals:
+              - cluster.local/ns/istio-system/sa/istio-ingressgateway
+      to:
+        - operation:
+            methods: ["GET", "POST", "HEAD"]

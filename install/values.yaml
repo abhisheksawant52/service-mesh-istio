@@ -1,0 +1,73 @@
+# Helm values for installing Istio via the official charts
+# (istio/base, istio/istiod, istio/gateway). Use this path when you prefer
+# `helm` over `istioctl`. Values mirror install/istio-operator.yaml.
+#
+#   helm install istiod istio/istiod -n istio-system -f install/values.yaml
+#
+# Chart/app version is pinned in install/README.md (Istio 1.22.x).
+
+global:
+  istioNamespace: istio-system
+  logging:
+    level: "default:info"
+  proxy:
+    holdApplicationUntilProxyStarts: true
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: "2"
+        memory: 1024Mi
+
+# istiod (control plane) values.
+pilot:
+  autoscaleEnabled: true
+  autoscaleMin: 2
+  autoscaleMax: 5
+  cpu:
+    targetAverageUtilization: 80
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2048Mi
+    limits:
+      cpu: "2"
+      memory: 4096Mi
+  env:
+    PILOT_ENABLE_STATUS: "true"
+
+meshConfig:
+  accessLogFile: /dev/stdout
+  accessLogEncoding: JSON
+  enableTracing: true
+  outboundTrafficPolicy:
+    mode: REGISTRY_ONLY
+
+# istio/gateway chart values for the ingress gateway release.
+gateway:
+  name: istio-ingressgateway
+  service:
+    type: LoadBalancer
+    ports:
+      - name: status-port
+        port: 15021
+        targetPort: 15021
+      - name: http2
+        port: 80
+        targetPort: 8080
+      - name: https
+        port: 443
+        targetPort: 8443
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi

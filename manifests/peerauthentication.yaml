@@ -1,0 +1,21 @@
+# Mesh-wide default: require mTLS for all workload-to-workload traffic.
+# Applied in istio-system so it acts as the mesh root policy.
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system
+spec:
+  mtls:
+    mode: STRICT
+---
+# Namespace-scoped reinforcement for the demo application. Explicit STRICT here
+# keeps the policy intent local to the app even if the mesh default changes.
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: demo-strict
+  namespace: demo
+spec:
+  mtls:
+    mode: STRICT

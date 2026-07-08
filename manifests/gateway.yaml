@@ -1,0 +1,31 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: bookstore-gateway
+  namespace: demo
+spec:
+  # Bind to the shared ingress gateway deployment installed in istio-system.
+  selector:
+    istio: ingressgateway
+  servers:
+    # Terminate TLS for the public host on 443.
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      hosts:
+        - bookstore.example.com
+      tls:
+        mode: SIMPLE
+        # Kubernetes secret (type kubernetes.io/tls) in istio-system holding
+        # the server cert/key. Create it out-of-band; never commit keys.
+        credentialName: bookstore-tls
+    # Redirect all plaintext traffic to HTTPS.
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - bookstore.example.com
+      tls:
+        httpsRedirect: true

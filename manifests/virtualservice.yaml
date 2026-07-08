@@ -1,0 +1,63 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: bookstore
+  namespace: demo
+spec:
+  hosts:
+    - bookstore.example.com
+  gateways:
+    - bookstore-gateway
+  http:
+    # 1. Beta opt-in: header match is evaluated first so it wins over the
+    #    generic /api rule below. Pins the request to subset v2.
+    - name: api-beta-optin
+      match:
+        - uri:
+            prefix: /api
+          headers:
+            x-canary:
+              exact: "true"
+      rewrite:
+        uri: /
+      route:
+        - destination:
+            host: api.demo.svc.cluster.local
+            subset: v2
+            port:
+              number: 8080
+      timeout: 10s
+    # 2. API traffic under /api → api service, with a weighted canary split.
+    - name: api-routes
+      match:
+        - uri:
+            prefix: /api
+      rewrite:
+        uri: /
+      route:
+        - destination:
+            host: api.demo.svc.cluster.local
+            subset: v1
+            port:
+              number: 8080
+          weight: 90
+        - destination:
+            host: api.demo.svc.cluster.local
+            subset: v2
+            port:
+              number: 8080
+          weight: 10
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: connect-failure,refused-stream,5xx
+      timeout: 10s
+    # 3. Everything else → web frontend.
+    - name: web-routes
+      route:
+        - destination:
+            host: web.demo.svc.cluster.local
+            subset: v1
+            port:
+              number: 80
+      timeout: 15s

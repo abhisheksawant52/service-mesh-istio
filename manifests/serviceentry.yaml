@@ -1,0 +1,19 @@
+# Egress allow-list entry. Because meshConfig.outboundTrafficPolicy is
+# REGISTRY_ONLY, workloads can only reach external hosts declared here.
+# This permits the api service to call an external payments provider over TLS.
+apiVersion: networking.istio.io/v1beta1
+kind: ServiceEntry
+metadata:
+  name: payments-api-egress
+  namespace: demo
+spec:
+  hosts:
+    - api.payments.example.com
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+    - number: 443
+      name: https
+      protocol: TLS
+  exportTo:
+    - "."

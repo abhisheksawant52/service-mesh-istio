@@ -1,0 +1,95 @@
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+metadata:
+  name: service-mesh-istio
+  namespace: istio-system
+spec:
+  # Pinned Istio release. Keep in sync with install/README.md and CI.
+  tag: 1.22.3
+  profile: default
+  meshConfig:
+    # Emit access logs to stdout for every sidecar.
+    accessLogFile: /dev/stdout
+    accessLogEncoding: JSON
+    enableTracing: true
+    defaultConfig:
+      # Route all outbound traffic through the sidecar but keep the mesh
+      # boundary explicit via ServiceEntry resources.
+      proxyMetadata: {}
+      holdApplicationUntilProxyStarts: true
+    # Default to a locked-down mesh; registered ServiceEntries opt traffic out.
+    outboundTrafficPolicy:
+      mode: REGISTRY_ONLY
+    extensionProviders:
+      - name: otel-tracing
+        opentelemetry:
+          service: opentelemetry-collector.observability.svc.cluster.local
+          port: 4317
+  components:
+    pilot:
+      k8s:
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2048Mi
+          limits:
+            cpu: "2"
+            memory: 4096Mi
+        hpaSpec:
+          minReplicas: 2
+          maxReplicas: 5
+          metrics:
+            - type: Resource
+              resource:
+                name: cpu
+                target:
+                  type: Utilization
+                  averageUtilization: 80
+        env:
+          - name: PILOT_ENABLE_STATUS
+            value: "true"
+    ingressGateways:
+      - name: istio-ingressgateway
+        enabled: true
+        k8s:
+          service:
+            type: LoadBalancer
+            ports:
+              - name: status-port
+                port: 15021
+                targetPort: 15021
+              - name: http2
+                port: 80
+                targetPort: 8080
+              - name: https
+                port: 443
+                targetPort: 8443
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          hpaSpec:
+            minReplicas: 2
+            maxReplicas: 5
+            metrics:
+              - type: Resource
+                resource:
+                  name: cpu
+                  target:
+                    type: Utilization
+                    averageUtilization: 80
+    egressGateways:
+      - name: istio-egressgateway
+        enabled: false
+  values:
+    global:
+      # Fail closed: workloads without a sidecar cannot join the mesh silently.
+      proxy:
+        holdApplicationUntilProxyStarts: true
+      logging:
+        level: "default:info"
+    pilot:
+      autoscaleEnabled: true

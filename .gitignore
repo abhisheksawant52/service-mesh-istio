@@ -1,0 +1,20 @@
+# Helm / packaged charts
+*.tgz
+charts/*/charts/
+
+# Secrets & certificates — never commit
+secrets/*.pem
+secrets/*.key
+*.tls.key
+.env
+
+# Kube / tooling
+kubeconfig
+*.kubeconfig
+istio-*/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Istio traffic-management and security configuration for the bookstore demo.
+# Apply with: kubectl apply -k manifests/
+resources:
+  - namespace.yaml
+  - gateway.yaml
+  - virtualservice.yaml
+  - destinationrule.yaml
+  - peerauthentication.yaml
+  - authorizationpolicy.yaml
+  - serviceentry.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: bookstore
+  app.kubernetes.io/managed-by: kustomize

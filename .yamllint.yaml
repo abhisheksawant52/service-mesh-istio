@@ -1,0 +1,22 @@
+---
+extends: default
+
+rules:
+  # Kubernetes/Istio manifests are frequently long; do not fail on width.
+  line-length:
+    max: 160
+    level: warning
+  # Allow the document start marker to be optional.
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1
+  truthy:
+    # Permit GitHub Actions "on:" keys and common boolean spellings.
+    allowed-values: ["true", "false", "on", "off"]
+    check-keys: false
+  indentation:
+    spaces: 2
+    indent-sequences: true
+
+ignore: |
+  istio-*/
